@@ -41,7 +41,7 @@ describe('network-egress invariant (core)', () => {
     const offenders = collectSourceFiles(SRC_DIR)
       .map((f) => relative(SRC_DIR, f).split('\\').join('/'))
       .filter((rel) => !rel.startsWith('cloudflare/'))
-      .filter((rel) => readFileSync(join(SRC_DIR, rel), 'utf8').includes('api.cloudflare.com'));
+      .filter((rel) => /api\.cloudflare\.com/.test(readFileSync(join(SRC_DIR, rel), 'utf8')));
     expect(offenders).toEqual([]);
   });
 });
