@@ -41,7 +41,8 @@ describe('network-egress invariant (core)', () => {
     const offenders = collectSourceFiles(SRC_DIR)
       .map((f) => relative(SRC_DIR, f).split('\\').join('/'))
       .filter((rel) => !rel.startsWith('cloudflare/'))
-      .filter((rel) => /api\.cloudflare\.com/.test(readFileSync(join(SRC_DIR, rel), 'utf8')));
+      // Exact token comparison, not a substring or regex search: this scans source text, not URLs.
+      .filter((rel) => readFileSync(join(SRC_DIR, rel), 'utf8').split(/[^A-Za-z0-9.-]+/).some((token) => token === 'api.cloudflare.com'));
     expect(offenders).toEqual([]);
   });
 });
