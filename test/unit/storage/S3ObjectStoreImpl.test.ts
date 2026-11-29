@@ -145,6 +145,42 @@ describe('S3ObjectStoreImpl', () => {
   });
 });
 
+describe('explicit credentials', () => {
+  const CREDS = { accessKeyId: 'AKIDEXPLICIT1', secretAccessKey: 'SECRETEXPLICIT1' };
+
+  it('s3ClientConfig passes credentials to the client config only when given', () => {
+    expect(s3ClientConfig(EP, CREDS).credentials).toEqual(CREDS);
+    expect('credentials' in s3ClientConfig(EP)).toBe(false);
+  });
+
+  it('createS3ObjectStore accepts credentials and redacts them from errors', async () => {
+    const store = await createS3ObjectStore('bkt', EP, {
+      credentials: CREDS,
+      client: fake(() => { throw awsError('InternalError', 500, 'boom AKIDEXPLICIT1 SECRETEXPLICIT1'); }).client,
+    });
+    const err = await store.get('k').catch((e) => e);
+    expect(err.message).toContain('[redacted]');
+    expect(err.message).not.toContain('AKIDEXPLICIT1');
+    expect(err.message).not.toContain('SECRETEXPLICIT1');
+  });
+});
+
+describe('putIfAbsent on a locked key', () => {
+  it('returns false for ObjectLockedByBucketPolicy (409), by name or by code', async () => {
+    const byName = awsError('ObjectLockedByBucketPolicy', 409);
+    const byCode = Object.assign(new Error('x'), { name: 'Unknown', Code: 'ObjectLockedByBucketPolicy', $metadata: { httpStatusCode: 409 } });
+    for (const err of [byName, byCode]) {
+      const store = await createS3ObjectStore('bkt', EP, { client: fake(() => { throw err; }).client });
+      expect(await store.putIfAbsent('k', Buffer.from('x'))).toBe(false);
+    }
+  });
+
+  it('still throws for a plain 409 with another code', async () => {
+    const store = await createS3ObjectStore('bkt', EP, { client: fake(() => { throw awsError('OperationAborted', 409); }).client });
+    await expect(store.putIfAbsent('k', Buffer.from('x'))).rejects.toMatchObject({ name: 'OperationAborted', status: 409 });
+  });
+});
+
 describe('s3ClientConfig', () => {
   it('configures path-style and WHEN_REQUIRED checksums for a custom endpoint', () => {
     expect(s3ClientConfig(EP)).toEqual({

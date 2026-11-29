@@ -25,10 +25,12 @@ const SRC_DIR = join(process.cwd(), 'src');
  * `fetch()` is allowed only in these files. All org I/O funnels through the get-only ones.
  * The single token-post file authenticates (OAuth token exchange) and writes no org data.
  */
-const FETCH_ALLOWLIST: Record<string, 'get-only' | 'token-post'> = {
+const FETCH_ALLOWLIST: Record<string, 'get-only' | 'token-post' | 'cloudflare-api'> = {
   'api/RestClientImpl.ts': 'get-only',
   'api/fetch/FetchTransport.ts': 'get-only',
   'api/fetch/jwtBearer.ts': 'token-post',
+  // Talks to api.cloudflare.com (never an org) to set up an R2 bucket, so it creates and deletes there.
+  'cloudflare/FetchCloudflareClient.ts': 'cloudflare-api',
 };
 
 describe('read-only invariant (core)', () => {

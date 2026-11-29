@@ -15,6 +15,14 @@
       "types": "./lib/fetch.d.ts",
       "default": "./lib/fetch.js"
     },
+    "./cloudflare": {
+      "types": "./lib/cloudflare.d.ts",
+      "default": "./lib/cloudflare.js"
+    },
+    "./cloudflare/testing": {
+      "types": "./lib/cloudflareTesting.d.ts",
+      "default": "./lib/cloudflareTesting.js"
+    },
     "./storage": {
       "types": "./lib/storage.d.ts",
       "default": "./lib/storage.js"
