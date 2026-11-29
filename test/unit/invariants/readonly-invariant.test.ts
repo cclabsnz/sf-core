@@ -51,7 +51,7 @@ describe('read-only invariant (core)', () => {
     }
   });
 
-  it('uses fetch() only in allowlisted files, and only as a GET', () => {
+  it('uses fetch() only in allowlisted files, and get-only files never use a non-GET method', () => {
     for (const rel of filesUsingFetch(SRC_DIR)) {
       expect(Object.keys(FETCH_ALLOWLIST)).toContain(rel);
       if (FETCH_ALLOWLIST[rel] === 'get-only') {
@@ -70,6 +70,23 @@ describe('read-only invariant (core)', () => {
       expect(calls).toHaveLength(1);
       expect(src).toContain('/services/oauth2/token');
     }
+  });
+
+  it('scopes the cloudflare-api entry to one fetch call that can only reach the Cloudflare API', () => {
+    const entries = Object.entries(FETCH_ALLOWLIST).filter(([, mode]) => mode === 'cloudflare-api');
+    expect(entries).toHaveLength(1);
+    const [rel] = entries[0];
+    expect(rel.startsWith('cloudflare/')).toBe(true);
+    const src = readFileSync(join(SRC_DIR, rel), 'utf8');
+    const lines = src.split('\n');
+    // The injected fetch is called as this.doFetch; no other call to fetch may exist.
+    expect(lines.filter((l) => /(?<![.\w])fetch\s*\(/.test(l))).toEqual([]);
+    expect(lines.filter((l) => /\bdoFetch\s*\(/.test(l) && !/^\s*(?:\/\/|\*)/.test(l))).toHaveLength(1);
+    // Its URL is the fixed base plus a path, and that base is the only URL in the file.
+    expect(src).toContain("const BASE_URL = 'https://api.cloudflare.com/client/v4';");
+    expect(src).toMatch(/this\.doFetch\(`\$\{BASE_URL\}\$\{path\}`,/);
+    expect(src.match(/https?:\/\//g)).toHaveLength(1);
+    expect(src).not.toMatch(/\/services\/|\/sobjects|\.salesforce\.com|\.force\.com/i);
   });
 
   it('has no invariant:allow-suppressed fetch call or write verb outside the token exchange', () => {
