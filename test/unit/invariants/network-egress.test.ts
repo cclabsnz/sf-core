@@ -1,6 +1,8 @@
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import {
   NETWORK_EGRESS_RULES,
+  collectSourceFiles,
   findInvariantViolations,
   formatViolations,
 } from '../../../src/testing/invariants.js';
@@ -10,7 +12,7 @@ import {
  *
  * The stated promise is local-first: the only network destinations are the Salesforce org
  * the operator authenticated against, or an object-storage endpoint the caller passes
- * explicitly. No telemetry, no analytics, no LLM calls — and no
+ * explicitly (plus api.cloudflare.com, from src/cloudflare/ only, for guided R2 setup). No telemetry, no analytics, no LLM calls — and no
  * remote assets in generated reports, which carry sensitive findings and are routinely
  * opened offline or on locked-down analyst machines.
  *
@@ -33,5 +35,14 @@ describe('network-egress invariant (core)', () => {
           'If this is a false positive, add an `// invariant:allow` comment on the line after review.',
       );
     }
+  });
+
+  it('names api.cloudflare.com only under src/cloudflare/', () => {
+    const offenders = collectSourceFiles(SRC_DIR)
+      .map((f) => relative(SRC_DIR, f).split('\\').join('/'))
+      .filter((rel) => !rel.startsWith('cloudflare/'))
+      // Exact token comparison, not a substring or regex search: this scans source text, not URLs.
+      .filter((rel) => readFileSync(join(SRC_DIR, rel), 'utf8').split(/[^A-Za-z0-9.-]+/).some((token) => token === 'api.cloudflare.com'));
+    expect(offenders).toEqual([]);
   });
 });

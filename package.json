@@ -1,6 +1,6 @@
 {
   "name": "@cclabsnz/sf-core",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Shared platform layer for CloudCounsel Salesforce sf plugins — API clients, org context, event log pull, report shell, and versioned IR schemas.",
   "license": "Apache-2.0",
   "type": "module",
@@ -14,6 +14,14 @@
     "./fetch": {
       "types": "./lib/fetch.d.ts",
       "default": "./lib/fetch.js"
+    },
+    "./cloudflare": {
+      "types": "./lib/cloudflare.d.ts",
+      "default": "./lib/cloudflare.js"
+    },
+    "./cloudflare/testing": {
+      "types": "./lib/cloudflareTesting.d.ts",
+      "default": "./lib/cloudflareTesting.js"
     },
     "./storage": {
       "types": "./lib/storage.d.ts",

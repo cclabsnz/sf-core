@@ -10,6 +10,26 @@ CycloneDX SBOM for the build.
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-11-29
+
+### Added
+
+- **`@cclabsnz/sf-core/cloudflare`: a Cloudflare client for guided R2 setup.** `createCloudflareClient(token)`
+  verifies an account-owned API token, lists accounts, checks that R2 is enabled, gets or creates a
+  bucket (EU and other jurisdictions included), merges object lock rules without dropping existing
+  ones, and creates and deletes a bucket-scoped API token. Permission groups are looked up by name,
+  and the S3 key pair is derived from the new token (`deriveR2Credentials`). `r2Endpoint(accountId, jurisdiction)`
+  gives the S3 endpoint. Failures raise `CloudflareApiError` (`status`, `code`, and `missingPermission`
+  when Cloudflare names one) or `R2NotEnabledError`; the token never appears in an error.
+  `@cclabsnz/sf-core/cloudflare/testing` exports `MemoryCloudflareClient` for tests.
+- **`createS3ObjectStore` accepts explicit `credentials`** (`{ accessKeyId, secretAccessKey }`), for a
+  bucket-scoped R2 key. They are redacted from errors like the environment credentials.
+
+### Changed
+
+- `putIfAbsent` returns `false` when R2 answers 409 `ObjectLockedByBucketPolicy`, as it does for 412.
+  A lock rule only covers objects that already exist, so this means "already exists".
+
 ## [0.13.0] — 2026-11-27
 
 ### Added
